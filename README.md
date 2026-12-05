@@ -8,14 +8,14 @@
 | async\_event\_bus.py       |       72 |        0 |       18 |        0 |     100% |           |
 | config\_parser.py          |       17 |        0 |        2 |        0 |     100% |           |
 | healthcheck.py             |       27 |        0 |       10 |        0 |     100% |           |
-| scpi\_protocol.py          |      109 |        0 |       32 |        0 |     100% |           |
+| scpi\_protocol.py          |      112 |        0 |       32 |        0 |     100% |           |
 | server.py                  |      209 |        0 |       52 |        0 |     100% |           |
 | wmControl/\_\_init\_\_.py  |        0 |        0 |        0 |        0 |     100% |           |
 | wmControl/data\_factory.py |      140 |        0 |        0 |        0 |     100% |           |
 | wmControl/wavemeter.py     |      158 |        0 |       30 |        0 |     100% |           |
 | wmControl/wlmConst.py      |     1329 |        0 |        0 |        0 |     100% |           |
 | wmControl/wlmData.py       |      427 |        0 |       16 |        0 |     100% |           |
-| **TOTAL**                  | **2489** |    **0** |  **160** |    **0** | **100%** |           |
+| **TOTAL**                  | **2492** |    **0** |  **160** |    **0** | **100%** |           |
 
 
 ## Setup coverage badge
