@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 import logging
+import os
 import sys
 from typing import Any, Callable, Coroutine, Iterable, Sequence
 
@@ -22,16 +23,19 @@ from scpi_protocol import (
 from wmControl.wavemeter import Wavemeter
 from wmControl.wlmConst import WavemeterException, WavemeterServerInitialized, WavemeterServerShutdown
 
+# The library is located relative to this file, not relative to the current working directory of the process
+_library_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "wmControl")
+
 dll_path = None
 if sys.platform == "win32":
     if config("CONNECTION_TYPE", default="REMOTE") == "LOCAL":
         dll_path = "C:/Windows/System32/wlmData.dll"
     else:
-        dll_path = "./wmControl/wlmData.dll"
+        dll_path = os.path.join(_library_path, "wlmData.dll")
 elif sys.platform == "linux":
     if config("CONNECTION_TYPE", default="REMOTE") == "LOCAL":
         raise ValueError("Cannot connect locally using Linux.")
-    dll_path = "./wmControl/libwlmData.so"
+    dll_path = os.path.join(_library_path, "libwlmData.so")
 
 
 async def read_stream(reader: asyncio.StreamReader, job_queue: asyncio.Queue[bytes]) -> None:
