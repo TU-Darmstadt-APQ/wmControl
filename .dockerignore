@@ -9,6 +9,9 @@
 .venv
 venv
 env
+ENV
+.idea
+.vscode
 Dockerfile
 .dockerignore
 
@@ -17,6 +20,7 @@ scripts/
 
 # Local configuration. It may contain site specific settings and must be supplied at runtime.
 .env
+secrets
 
 # Coverage reports
 .coverage
