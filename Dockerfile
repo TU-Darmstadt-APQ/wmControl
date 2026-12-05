@@ -83,6 +83,10 @@ WORKDIR ${WORK_DIR}
 # Switch to non-root user
 USER ${APP_USER}
 
+# Sends an identification query to the SCPI server of every wavemeter configured via WAVEMETERS
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --start-interval=2s --retries=3 \
+    CMD ["python3", "-OO", "healthcheck.py"]
+
 # Python is started directly (exec form) and therefore runs as PID 1. It has no handler for SIGTERM, which the kernel
 # then ignores for PID 1, but it turns SIGINT into a KeyboardInterrupt, which shuts down the daemon. Make `docker stop`
 # send SIGINT, so the container does not have to be killed after the stop timeout.
