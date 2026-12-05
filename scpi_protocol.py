@@ -107,6 +107,14 @@ def _encode_number(values: int | float | Decimal | Iterable[float] | Iterable[fl
     return ",".join(values)
 
 
+def _encode_channel_list(channels: Iterable[int]) -> str:
+    """
+    Encode zero-based channel indices as a SCPI channel list, which numbers the channels starting at 1.
+    See page 8-4 of the SCPI-99 "syntax and style" handbook of the SCPI standard.
+    """
+    return f"(@{','.join(str(channel + 1) for channel in channels)})"
+
+
 # matches channel_lists. See page 8-4 of the SCPI-99 "syntax and style" handbook of the SCPI standard
 # https://www.ivifoundation.org/docs/scpi-99.pdf
 match_channel_list = re.compile(r"^\(@([\d,:]+)\)$")
@@ -215,6 +223,7 @@ async def _query_channel(
 
 
 IDNCmd = partial(Cmd, encode=_encode_idn, decode=lambda x: x, doc="identification query")
+ChannelListCmdR = partial(Cmd, encode=_encode_channel_list)
 NumberCmdR = partial(Cmd, encode=_encode_number)
 
 
@@ -253,7 +262,9 @@ def create_scpi_protocol(wavemeter: Wavemeter) -> Commands:
                 doc="frequency measurement query",
             ),
             "MEASure:TEMPerature": NumberCmdR(decode=lambda x: x, get=wavemeter.get_temperature),
-            "ROUTe:CLOSe:STATe": NumberCmdR(decode=lambda x: x, get=wavemeter.get_channel),
+            "ROUTe:CLOSe:STATe": ChannelListCmdR(
+                decode=lambda x: x, get=wavemeter.get_channel, doc="active switcher channel query"
+            ),
             "FETCh:CHannel:COUNT": NumberCmdR(decode=lambda x: x, get=wavemeter.get_channel_count),
             "CALibration:WAVElength[:POSTcal]": NumberCmdR(
                 decode=lambda x: x, get=partial(wavemeter.get_calibration_wavelength, False)

@@ -199,25 +199,13 @@ async def test_channels_without_a_measurement_return_nan(client: Client, fake_dl
     assert await client.query("MEAS:FREQ? (@1,2,9)") == f"{NAN},3.8425E+14,{NAN}"
 
 
-async def test_active_channel_follows_the_switcher(client: Client, fake_dll: FakeWlmDll):
+async def test_active_channel_is_a_scpi_channel_list(client: Client, fake_dll: FakeWlmDll):
+    # The reply uses the same one-based numbering as the channel lists of the queries, e.g. MEAS:WAVE? (@1)
     fake_dll.switcher_channel = 1
-    first_channel = int(await client.query("ROUT:CLOS:STAT?"))
+    assert await client.query("ROUT:CLOS:STAT?") == "(@1)"
+
     fake_dll.switcher_channel = 3
-    third_channel = int(await client.query("ROUTE:CLOSE:STATE?"))
-
-    assert third_channel - first_channel == 2
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="ROUTe:CLOSe:STATe? leaks the zero-based channel index of the driver, while all other commands "
-    "number the channels starting at 1.",
-)
-async def test_active_channel_uses_the_scpi_channel_numbering(client: Client, fake_dll: FakeWlmDll):
-    # The switcher is set to the first channel, which is queried using MEAS:WAVE? (@1)
-    fake_dll.switcher_channel = 1
-
-    assert await client.query("ROUT:CLOS:STAT?") == "1"
+    assert await client.query("ROUTE:CLOSE:STATE?") == "(@3)"
 
 
 async def test_multiple_requests_in_one_line(client: Client):
