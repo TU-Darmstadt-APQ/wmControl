@@ -86,6 +86,11 @@ async def write_stream(
                 # TODO: reply with an error
                 logging.getLogger(__name__).info("Unknown request received: '%s'.", scpi_requests)
                 break
+            if not isinstance(parsed_command, dict):
+                # The command is part of the protocol, but it is not implemented. Only its description is registered.
+                # TODO: reply with an error
+                logging.getLogger(__name__).info("Unsupported request received: '%s'.", scpi_request.name)
+                continue
             logging.getLogger(__name__).debug("Received SCPI request: %s", parsed_command.get("doc", parsed_command))
             try:
                 function_call = parsed_command["get" if scpi_request.query else "set"]
