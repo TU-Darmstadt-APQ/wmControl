@@ -16,6 +16,7 @@ from _version import __version__
 from config_parser import parse_log_level, parse_wavemeter_config
 from scpi_protocol import (
     HardwareErrorException,
+    InputBufferOverrunException,
     ScpiException,
     UnexpectedNumberOfParameterException,
     create_scpi_protocol,
@@ -41,10 +42,16 @@ elif sys.platform == "linux":
 # a limit any host that can reach it can exhaust the file descriptors of the server.
 MAX_CLIENTS = config("MAX_CLIENTS", default=100, cast=int)
 
+# The maximum length of a request line in bytes, not including the terminator. The longest request the protocol knows is a
+# measurement query with a list of 64 channels, which is less than 300 bytes long. 4 KiB allows a client to chain more
+# than a dozen of them in one line, while a client cannot make the server buffer more than 8 KiB of input.
+MAX_LINE_LENGTH = 4096
 
-async def read_stream(reader: asyncio.StreamReader, job_queue: asyncio.Queue[bytes]) -> None:
+
+async def read_stream(reader: asyncio.StreamReader, job_queue: asyncio.Queue[bytes | ScpiException]) -> None:
     """
-    Reads input from client out of stream.
+    Reads input from client out of stream. If the client sends a line, that is longer than the limit of the reader,
+    an InputBufferOverrunException is queued instead of a request and no more input is read.
 
     Parameter
     ---------
@@ -54,20 +61,30 @@ async def read_stream(reader: asyncio.StreamReader, job_queue: asyncio.Queue[byt
         Queue receiving requests from stream.
     """
     request: bytes
-    async for request in reader:
-        # Commands are separated by a newline
-        if not request:
-            # The client closed the connection
-            break
-        logging.getLogger(__name__).debug("Received '%s' from client.", request)
-        await job_queue.put(request)
+    try:
+        async for request in reader:
+            # Commands are separated by a newline
+            if not request:
+                # The client closed the connection
+                break
+            logging.getLogger(__name__).debug("Received '%s' from client.", request)
+            await job_queue.put(request)
+    except ValueError:
+        # The line is longer than the limit of the reader. The reader has already dropped a part of the line, so the
+        # rest of it must not be parsed as a request. Tell the worker to reply with an error and to hang up.
+        logging.getLogger(__name__).info("Closing connection. The client sent a line longer than the input buffer.")
+        await job_queue.put(InputBufferOverrunException())
+        return
     # The client has closed its side of the connection. Signal the worker, that there will be no more requests after it
     # has processed the remaining jobs.
     await job_queue.put(b"")
 
 
 async def write_stream(
-    writer: asyncio.StreamWriter, protocol: Commands, job_queue: asyncio.Queue[bytes], device_timeout: float
+    writer: asyncio.StreamWriter,
+    protocol: Commands,
+    job_queue: asyncio.Queue[bytes | ScpiException],
+    device_timeout: float,
 ) -> None:
     """
     Parses the SCPI request and replies if needed. This is the main worker, because it parses the SCPI request and does
@@ -82,6 +99,11 @@ async def write_stream(
     """
     while "sending replies":
         request = await job_queue.get()
+        if isinstance(request, ScpiException):
+            # The input could not be read. Reply with the error and terminate the connection.
+            writer.write(f"{request}\n".encode())
+            await writer.drain()
+            break
         if not request:
             # The client has closed the connection and all requests have been processed
             break
@@ -182,7 +204,7 @@ def create_client_handler(
             Pushes the outbound traffic to the client.
         """
         # Limit the size of the job queue to create backpressure on the input
-        job_queue: asyncio.Queue[bytes] = asyncio.Queue(maxsize=5)
+        job_queue: asyncio.Queue[bytes | ScpiException] = asyncio.Queue(maxsize=5)
         pending_tasks: set[asyncio.Task] = set()  # Set with TODOs.
 
         # Read the inputs from the client
@@ -296,7 +318,7 @@ async def create_wm_server(product_id: int, interface: str | Sequence[str] | Non
         pending_tasks: set[asyncio.Task] = set()
         async with Wavemeter(product_id, application_path=None, dll_path=dll_path) as wavemeter:  # Activate wavemeter.
             server = await asyncio.start_server(
-                client_connected_cb=create_client_handler(wavemeter), host=interface, port=port
+                client_connected_cb=create_client_handler(wavemeter), host=interface, port=port, limit=MAX_LINE_LENGTH
             )
 
             monitor_task = asyncio.create_task(monitor_wavemeter(wavemeter))

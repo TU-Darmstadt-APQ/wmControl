@@ -66,6 +66,13 @@ class HardwareErrorException(ScpiException):
         super().__init__(error_code=-240, error_description="Hardware error")
 
 
+class InputBufferOverrunException(ScpiException):
+    """A request line is longer than the input buffer of the server."""
+
+    def __init__(self):
+        super().__init__(error_code=-363, error_description="Input buffer overrun")
+
+
 class TooMuchDataException(ScpiException):
     """The request contains more data than the device can handle."""
 

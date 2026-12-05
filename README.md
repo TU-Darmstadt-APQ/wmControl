@@ -56,7 +56,8 @@ not expose any command that changes the state of the wavemeter.
 * Bind each wavemeter to the IP address of a trusted (lab) network interface. Setting the interface to `null` binds the
   server to *all* interfaces of the host. Use `"127.0.0.1"` to serve local clients only.
 * Do not expose the port to untrusted networks. Use a firewall, or a VPN/SSH tunnel for remote access.
-* A request line is limited to 64 KiB and a channel list to 64 channels. The number of simultaneous clients per
+* A request line is limited to 4 KiB and a channel list to 64 channels. A longer line is answered with the SCPI error
+  `-363,INPUT BUFFER OVERRUN` and the connection is closed. The number of simultaneous clients per
   wavemeter is limited to 100 and can be changed using the `MAX_CLIENTS` environment variable. Idle connections are not
   closed by the server.
 * The connection from the server to the HighFinesse wavemeter application (see `wlmData.ini`) is not authenticated
