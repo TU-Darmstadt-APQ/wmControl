@@ -45,4 +45,9 @@ COPY --chown=worker:worker . /app
 
 USER worker
 
-CMD python3 -OO -u /app/server.py
+# Python is started directly (exec form) and therefore runs as PID 1. It has no handler for SIGTERM, which the kernel
+# then ignores for PID 1, but it turns SIGINT into a KeyboardInterrupt, which shuts down the daemon. Make `docker stop`
+# send SIGINT, so the container does not have to be killed after the stop timeout.
+STOPSIGNAL SIGINT
+
+CMD ["python3", "-OO", "-u", "/app/server.py"]
