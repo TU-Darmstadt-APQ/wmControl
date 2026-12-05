@@ -332,7 +332,14 @@ async def create_wm_server(product_id: int, interface: str | Sequence[str] | Non
                 )
                 client_task = asyncio.create_task(server.serve_forever())
                 pending_tasks.add(client_task)
-                done, pending_tasks = await asyncio.wait(pending_tasks, return_when=asyncio.FIRST_COMPLETED)
+                try:
+                    done, pending_tasks = await asyncio.wait(pending_tasks, return_when=asyncio.FIRST_COMPLETED)
+                finally:
+                    # Stop listening and disconnect the clients. Otherwise, Server.wait_closed() blocks until the last
+                    # client has disconnected on its own. Not all versions of Python close the clients, when
+                    # Server.serve_forever() is cancelled.
+                    server.close()
+                    server.close_clients()
 
                 for pending_task in pending_tasks:
                     pending_task.cancel()
