@@ -59,6 +59,13 @@ class DataOutOfRangeException(ScpiException):
         super().__init__(error_code=-222, error_description="Data out of range")
 
 
+class HardwareErrorException(ScpiException):
+    """The command could not be executed, because of a problem with the device."""
+
+    def __init__(self):
+        super().__init__(error_code=-240, error_description="Hardware error")
+
+
 def _encode_idn(value: tuple[WavemeterType, int, tuple[int, int]]) -> str:
     wavemeter, serial, software_version = value
     return f"HighFinesse,{wavemeter.name},{serial},{software_version[0]}.{software_version[1]}".upper()

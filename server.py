@@ -13,9 +13,14 @@ from scpi import Commands, split_line
 
 from _version import __version__
 from config_parser import parse_log_level, parse_wavemeter_config
-from scpi_protocol import ScpiException, UnexpectedNumberOfParameterException, create_scpi_protocol
+from scpi_protocol import (
+    HardwareErrorException,
+    ScpiException,
+    UnexpectedNumberOfParameterException,
+    create_scpi_protocol,
+)
 from wmControl.wavemeter import Wavemeter
-from wmControl.wlmConst import WavemeterServerInitialized, WavemeterServerShutdown
+from wmControl.wlmConst import WavemeterException, WavemeterServerInitialized, WavemeterServerShutdown
 
 dll_path = None
 if sys.platform == "win32":
@@ -113,6 +118,11 @@ async def write_stream(
             except ScpiException as exc:
                 # Return a SCPI error
                 writer.write(f"{exc}\n".encode())
+                continue
+            except WavemeterException as exc:
+                # The wavemeter returned an error. Do not terminate the connection, but tell the client.
+                logging.getLogger(__name__).info("Error while querying the wavemeter: %r", exc)
+                writer.write(f"{HardwareErrorException()}\n".encode())
                 continue
             except TimeoutError:
                 logging.getLogger(__name__).debug("Timeout error while querying the wavemeter. Dropping request.")
