@@ -128,7 +128,9 @@ class AsyncEventBus:
             The data to be published.
         """
         self.__logger.debug("Publishing to topic '%s': %s", event_name, event)
-        listener_queues: set[janus.Queue[Any]] = self.__subscribers.get(event_name, set())
+        # This function is called from a foreign thread, while the event loop might add or remove subscribers. Iterate
+        # over a copy, because a set must not change its size during iteration.
+        listener_queues: tuple[janus.Queue[Any], ...] = tuple(self.__subscribers.get(event_name, ()))
         for queue in listener_queues:
             queue.sync_q.put_nowait(event)
 
