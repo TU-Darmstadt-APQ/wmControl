@@ -127,6 +127,8 @@ def _parse_channel_list(channels: str) -> list[int]:
     ------
     CommandHeaderError
         If the channel list is malformed.
+    DataOutOfRangeException
+        If a channel number is less than 1.
     TooMuchDataException
         If the list contains more than MAX_CHANNEL_LIST_LENGTH channels.
     """
@@ -157,6 +159,10 @@ def _parse_channel_list(channels: str) -> list[int]:
 
         if len(parsed_channels) > MAX_CHANNEL_LIST_LENGTH:
             raise TooMuchDataException()
+
+    # SCPI channels are numbered starting at 1
+    if any(channel < 1 for channel in parsed_channels):
+        raise DataOutOfRangeException()
 
     # The Wavemeter lib uses zero-based numbering
     return [channel - 1 for channel in parsed_channels]
@@ -191,6 +197,9 @@ async def _query_channel(
         if isinstance(results[i], SignalError):
             results[i] = Decimal("NaN")
             continue
+        if isinstance(results[i], ValueError):
+            # The channel number was rejected by the wavemeter bindings
+            raise DataOutOfRangeException()
         if isinstance(results[i], BaseException):
             # Do not return an exception as a result
             raise results[i]
