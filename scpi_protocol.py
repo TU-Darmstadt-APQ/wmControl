@@ -66,6 +66,20 @@ class HardwareErrorException(ScpiException):
         super().__init__(error_code=-240, error_description="Hardware error")
 
 
+class InputBufferOverrunException(ScpiException):
+    """A request line is longer than the input buffer of the server."""
+
+    def __init__(self):
+        super().__init__(error_code=-363, error_description="Input buffer overrun")
+
+
+class TooMuchDataException(ScpiException):
+    """The request contains more data than the device can handle."""
+
+    def __init__(self):
+        super().__init__(error_code=-223, error_description="Too much data")
+
+
 def _encode_idn(value: tuple[WavemeterType, int, tuple[int, int]]) -> str:
     wavemeter, serial, software_version = value
     return f"HighFinesse,{wavemeter.name},{serial},{software_version[0]}.{software_version[1]}".upper()
@@ -98,6 +112,10 @@ def _encode_number(values: int | float | Decimal | Iterable[float] | Iterable[fl
 match_channel_list = re.compile(r"^\(@([\d,:]+)\)$")
 match_channel = re.compile(r"^(?:\d+|\d+:\d+)$")
 
+# The maximum number of channels, that can be queried with a single request. The channel list is supplied by the
+# (untrusted) client, so its size must be checked *before* expanding a range like (@1:99999999999).
+MAX_CHANNEL_LIST_LENGTH = 64
+
 
 def _parse_channel_list(channels: str) -> list[int]:
     """
@@ -112,6 +130,14 @@ def _parse_channel_list(channels: str) -> list[int]:
     -------
     list of int
         A list of integers containing the parsed channels.
+    Raises
+    ------
+    CommandHeaderError
+        If the channel list is malformed.
+    DataOutOfRangeException
+        If a channel number is less than 1.
+    TooMuchDataException
+        If the list contains more than MAX_CHANNEL_LIST_LENGTH channels.
     """
     sanitized_channels = match_channel_list.match(channels)
     if sanitized_channels is None:
@@ -127,6 +153,9 @@ def _parse_channel_list(channels: str) -> list[int]:
         except ValueError:
             # The channel is a list not an int
             channel_range = list(map(int, channel.split(":")))
+            # Reject oversized ranges before expanding them
+            if abs(channel_range[1] - channel_range[0]) >= MAX_CHANNEL_LIST_LENGTH:
+                raise TooMuchDataException() from None
             # Test if the list is ascending or descending
             if channel_range[1] >= channel_range[0]:
                 channel_range[1] += 1
@@ -134,6 +163,13 @@ def _parse_channel_list(channels: str) -> list[int]:
             else:
                 channel_range[1] -= 1
                 parsed_channels.extend(range(*channel_range, -1))
+
+        if len(parsed_channels) > MAX_CHANNEL_LIST_LENGTH:
+            raise TooMuchDataException()
+
+    # SCPI channels are numbered starting at 1
+    if any(channel < 1 for channel in parsed_channels):
+        raise DataOutOfRangeException()
 
     # The Wavemeter lib uses zero-based numbering
     return [channel - 1 for channel in parsed_channels]
@@ -168,6 +204,9 @@ async def _query_channel(
         if isinstance(results[i], SignalError):
             results[i] = Decimal("NaN")
             continue
+        if isinstance(results[i], ValueError):
+            # The channel number was rejected by the wavemeter bindings
+            raise DataOutOfRangeException()
         if isinstance(results[i], BaseException):
             # Do not return an exception as a result
             raise results[i]

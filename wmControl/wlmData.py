@@ -849,6 +849,16 @@ def LoadDLL(path):
     return dll
 
 
+def _validate_channel(channel: int) -> None:
+    """
+    Make sure the (zero-based) channel number is valid before passing it to the DLL. Do not use an assertion here,
+    because the channel number can be supplied by a network client and assertions are removed when running
+    with -O/-OO.
+    """
+    if not 0 <= channel <= 8:  # TODO: Check if 8 channels is the maximum
+        raise ValueError(f"Invalid channel number: {channel!r}")
+
+
 def register_callback(dll: ctypes.WinDLL | ctypes.CDLL, notification_type: int, callback_pointer: int) -> None:
     dll.Instantiate(cInstNotification, notification_type, callback_pointer, 0)
 
@@ -871,7 +881,7 @@ def _setter_error_handling(name: str, result: int, value: bool | int) -> None:
 
 
 def get_wavelength(dll: ctypes.WinDLL | ctypes.CDLL, channel: int) -> Decimal:
-    assert 0 <= channel <= 8  # TODO: Check if 8 channels is the maximum
+    _validate_channel(channel)
     result = dll.GetWavelengthNum(channel + 1, 0.0)
     if result <= 0:
         try:
@@ -884,7 +894,7 @@ def get_wavelength(dll: ctypes.WinDLL | ctypes.CDLL, channel: int) -> Decimal:
 
 
 def get_frequency(dll: ctypes.WinDLL | ctypes.CDLL, channel: int) -> Decimal:
-    assert 0 <= channel <= 8  # TODO: Check if 8 channels is the maximum
+    _validate_channel(channel)
     result = dll.GetFrequencyNum(channel + 1, 0.0)
     if result <= 0:
         try:
@@ -906,7 +916,7 @@ def set_switch_mode(dll: ctypes.WinDLL | ctypes.CDLL, enable: bool) -> None:
 
 
 def set_channel(dll: ctypes.WinDLL | ctypes.CDLL, channel: int) -> None:
-    assert 0 <= channel <= 8  # TODO: Check if 8 channels is the maximum
+    _validate_channel(channel)
     result = dll.SetSwitcherChannel(channel + 1)
     _setter_error_handling(set_channel.__name__, result, channel)
 

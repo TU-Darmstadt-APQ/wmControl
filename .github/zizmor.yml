@@ -1,0 +1,11 @@
+# Configuration for zizmor, see https://docs.zizmor.sh/configuration/
+rules:
+  # Use Dependabot's default cooldown instead of an explicit one.
+  dependabot-cooldown:
+    disable: true
+  # ci.yml publishes the Docker image, so zizmor flags every cache in it. The pip cache and the cache of the pre-commit
+  # environments are only used by the test and lint jobs, the packages in them never end up in the image. The image is
+  # built from requirements.txt with the Docker layer cache, which zizmor does not flag.
+  cache-poisoning:
+    ignore:
+      - ci.yml
