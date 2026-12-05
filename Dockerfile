@@ -1,17 +1,9 @@
-FROM alpine:3.24.4 as builder
-
-ARG BUILD_CORES
-ARG GIT_REPOSITORY
-ARG SSH_DEPLOY_KEY
+FROM alpine:3.24.4 AS builder
 
 # Install the build dependencies
 RUN COLOUR='\e[1;93m' && \
-  test -n "$GIT_REPOSITORY" || (echo "\e[0;31mGIT_REPOSITORY  not set.\e[0m" && false) && \
   echo -e "${COLOUR}Installing build dependencies...\e[0m" && \
   apk --no-cache add --virtual=build-dependencies \
-    openssh-client-common \
-    openssh-client-default \
-    git \
     py3-pip && \
   echo -e "${COLOUR}Done.\e[0m"
 
@@ -20,14 +12,12 @@ ENV VIRTUAL_ENV=/opt/venv
 RUN python3 -m venv $VIRTUAL_ENV
 ENV PATH="$VIRTUAL_ENV/bin:$PATH"
 
+# Only copy the requirements here, so that the (slow) dependency layer is reused from the build cache as long as the
+# requirements do not change.
+COPY requirements.txt /tmp/requirements.txt
 RUN COLOUR='\e[1;93m' && \
-  echo -e "${COLOUR}Installing HighFinesse SCPI server...\e[0m" && \
-  mkdir /root/.ssh/ && \
-  echo "${SSH_DEPLOY_KEY}" > /root/.ssh/id_rsa && \
-  chmod 600 /root/.ssh/id_rsa && \
-  ssh-keyscan github.com >> /root/.ssh/known_hosts && \
-  git clone git@github.com:${GIT_REPOSITORY}.git app && \
-  pip install -r /app/requirements.txt && \
+  echo -e "${COLOUR}Installing HighFinesse SCPI server dependencies...\e[0m" && \
+  pip install -r /tmp/requirements.txt && \
   echo -e "${COLOUR}Done.\e[0m"
 
 FROM alpine:3.24.4
@@ -49,8 +39,9 @@ COPY --from=builder /opt/venv /opt/venv
 # Enable venv
 ENV PATH="/opt/venv/bin:$PATH"
 
-COPY --from=builder /app /app
-RUN chown -R worker:worker /app
+# The application is taken from the build context (see .dockerignore for the files, that are left out) instead of
+# cloning the repository. This way the image always contains exactly the revision that is being built.
+COPY --chown=worker:worker . /app
 
 USER worker
 
