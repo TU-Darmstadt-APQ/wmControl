@@ -1,5 +1,7 @@
 # syntax=docker/dockerfile:1
-FROM alpine:3.24.4 AS base
+# The tag is pinned by digest, so a build always starts from the reviewed base image. Dependabot (docker ecosystem)
+# opens a pull request for a new Alpine release or a rebuilt image.
+FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS base
 # The UID and GID of the unprivileged user can be changed at build time
 ARG WORKER_USER_ID=5555
 ENV APP_USER=worker \
