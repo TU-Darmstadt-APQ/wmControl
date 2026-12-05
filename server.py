@@ -37,6 +37,10 @@ elif sys.platform == "linux":
         raise ValueError("Cannot connect locally using Linux.")
     dll_path = os.path.join(_library_path, "libwlmData.so")
 
+# The maximum number of simultaneous client connections per wavemeter. The SCPI port is not authenticated, so without
+# a limit any host that can reach it can exhaust the file descriptors of the server.
+MAX_CLIENTS = config("MAX_CLIENTS", default=100, cast=int)
+
 
 async def read_stream(reader: asyncio.StreamReader, job_queue: asyncio.Queue[bytes]) -> None:
     """
@@ -162,6 +166,7 @@ def create_client_handler(
     Callable
         The client_connected_cb callback that can be passed to asyncio.start_server().
     """
+    active_clients = 0
 
     async def client_handler(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         """
@@ -230,7 +235,25 @@ def create_client_handler(
                     # Catches TimeoutErrors (from wait_for) and ConnectionErrors (from writer.drain())
                     pass
 
-    return client_handler
+    async def limited_client_handler(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        """
+        Serve the client using the client_handler(), unless there are already MAX_CLIENTS connected to this wavemeter.
+        In that case the connection is closed immediately.
+        """
+        nonlocal active_clients
+        if active_clients >= MAX_CLIENTS:
+            logging.getLogger(__name__).info(
+                "Rejecting client. The maximum number of clients (%i) is already connected.", MAX_CLIENTS
+            )
+            writer.close()
+            return
+        active_clients += 1
+        try:
+            await client_handler(reader, writer)
+        finally:
+            active_clients -= 1
+
+    return limited_client_handler
 
 
 async def monitor_wavemeter(wavemeter: Wavemeter) -> None:
