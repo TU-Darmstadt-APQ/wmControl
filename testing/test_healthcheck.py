@@ -6,6 +6,7 @@ the servers it queries are served by the event loop of the test.
 from __future__ import annotations
 
 import asyncio
+import logging
 import runpy
 import socket
 from typing import AsyncIterator, Awaitable, Callable
@@ -30,6 +31,8 @@ class Servers:
         self.servers: list[asyncio.Server] = []
         self.connections: dict[int, int] = {}
         self.release = asyncio.Event()
+        # The ports of the servers, whose handlers are done with a client
+        self.finished: asyncio.Queue[int] = asyncio.Queue()
 
     async def start(self, handler: Handler, host: str = "127.0.0.1") -> int:
         """Start a server and return its port."""
@@ -40,6 +43,7 @@ class Servers:
                 await handler(reader, writer)
             finally:
                 writer.close()
+                self.finished.put_nowait(port)
 
         started_server = await asyncio.start_server(counting_handler, host=host, port=0)
         self.servers.append(started_server)
@@ -122,6 +126,21 @@ async def test_query_server_succeeds_if_the_scpi_server_replies(scpi_port: int, 
 
     # The identification query was answered by the wavemeter
     assert len(fake_dll.GetWLMVersion.calls) == 4
+
+
+async def test_query_server_disconnects_without_an_error(
+    scpi_port: int, servers: Servers, caplog: pytest.LogCaptureFixture
+):
+    """
+    The health check runs every few seconds. It must read the whole reply before it disconnects. Otherwise, the
+    connection is reset and the server logs an error for every health check.
+    """
+    with caplog.at_level(logging.INFO, logger=server.__name__):
+        await query_server(scpi_port)
+        # Wait until the server is done with the client
+        assert await with_timeout(servers.finished.get()) == scpi_port
+
+    assert [record.getMessage() for record in caplog.records if record.name == server.__name__] == []
 
 
 async def test_query_server_accepts_scpi_errors(scpi_port: int, fake_dll: FakeWlmDll):
