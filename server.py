@@ -290,10 +290,8 @@ async def create_wm_server(product_id: int, interface: str | Sequence[str] | Non
         The interface to listen on. If a str is given, the server is bound to that interface. If a sequence is given,
         the server is bound to the interfaces given. If set to None, the server is bound to all available interfaces.
     port: int
-        The port number to listen at.
+        The port number to listen at. The port of a configured wavemeter is validated by parse_wavemeter_config().
     """
-    assert isinstance(port, int) and port > 0
-
     while "running the server":
         pending_tasks: set[asyncio.Task] = set()
         async with Wavemeter(product_id, application_path=None, dll_path=dll_path) as wavemeter:  # Activate wavemeter.

@@ -2,8 +2,12 @@ from __future__ import annotations
 
 import logging
 from ipaddress import IPv4Interface, IPv6Interface
+from typing import Annotated
 
-from pydantic import IPvAnyInterface, TypeAdapter
+from pydantic import Field, IPvAnyInterface, TypeAdapter
+
+# A TCP port the server can listen on. Port 0 is not allowed, because the operating system would choose a random port.
+Port = Annotated[int, Field(ge=1, le=65535)]
 
 
 def parse_wavemeter_config(
@@ -16,14 +20,15 @@ def parse_wavemeter_config(
     ----------
     wavemeter_configs: str
         A JSON formatted string, that contains a list of wavemeter configs. Each config contains a tuple of the wavemeter
-        product_id (int), the interface to bind to (an ip address or a list of ip addresses), and the port to bind to.
+        product_id (int), the interface to bind to (an ip address or a list of ip addresses), and the port to bind to
+        (1-65535).
 
     Returns
     -------
     A tuple of tuples of int, IPvAnyInterface, int
         A validated tuple of wavemeter configs
     """
-    ta = TypeAdapter(list[tuple[int, IPvAnyInterface | tuple[IPvAnyInterface, ...] | None, int],])
+    ta = TypeAdapter(list[tuple[int, IPvAnyInterface | tuple[IPvAnyInterface, ...] | None, Port],])
     return ta.validate_json(wavemeter_configs)
 
 
