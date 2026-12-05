@@ -72,8 +72,10 @@ RUN addgroup -g ${APP_USER_ID} ${APP_USER} \
 COPY --from=test /tmp/tests-passed /tmp/tests-passed
 # Copy virtual environment from builder
 COPY --from=builder $VIRTUAL_ENV $VIRTUAL_ENV
-# Copy application code (without tests and repository metadata)
-COPY --chown=${APP_USER}:${APP_USER} --from=builder \
+# Copy application code (without tests and repository metadata). It stays owned by root, so the unprivileged runtime
+# user can read but not modify it. The daemon does not write to the image, so the container can be run with a read-only
+# root filesystem (docker run --read-only).
+COPY --from=builder \
      --exclude=testing --exclude=.git --exclude=.github \
      ${WORK_DIR} ${WORK_DIR}
 WORKDIR ${WORK_DIR}
