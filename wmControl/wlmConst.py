@@ -1208,7 +1208,7 @@ class ExposureMode(DataPackage):
         super().__init__(product_id=version)
 
     def __str__(self):
-        return f"Automatic exposure control active: bool({self.value}) | wavemeter {self.product_id}."
+        return f"Automatic exposure control active: {bool(self.value)} | wavemeter {self.product_id}."
 
 
 @dataclass(init=False)
