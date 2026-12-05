@@ -40,13 +40,14 @@ jobs:
           cache: pip
           cache-dependency-path: |
             requirements.txt
-            requirements-dev.txt
+            pyproject.toml
       # wmControl is not an installable package (flat layout), so install the dependencies like the CI/CD pipeline does.
       # The tests run against the files of the checkout.
       - name: Install dependencies for testing
         run: |
           python3 -m pip install --upgrade pip
-          python3 -m pip install -r requirements.txt -r requirements-dev.txt
+          python3 -m pip install --require-hashes -r requirements.txt
+          python3 -m pip install --group test
       # This creates the files .coverage and coverage.xml. The settings (branch coverage, relative paths, source, omitted
       # files, minimum coverage) are in the [tool.coverage] sections of pyproject.toml. The test files are passed
       # explicitly, because not all of them are called test_*.py.

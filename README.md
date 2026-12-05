@@ -29,28 +29,38 @@ asyncio.run(main())
 ```
 
 # Installation instructions
+The dependencies are pinned with their hashes in `requirements.txt`, so only the reviewed files are installed.
 ## Linux
 ```bash
-python3 -m venv env  # Create a virtual environment for the build tools
+python3 -m venv env  # Create a virtual environment
 source env/bin/activate
-pip install -r requirements.txt
-```
-For development, also install the test and development tools:
-```bash
-pip install -r requirements-dev.txt
-pre-commit install
+pip install --require-hashes -r requirements.txt
 ```
 
 ## Windows
 ```
 conda install pip
-pip install -r requirements.txt
+pip install --require-hashes -r requirements.txt
 ```
-For development, also install the test and development tools:
-```
-pip install -r requirements-dev.txt
+
+## Development
+The test and development tools are defined as dependency groups in `pyproject.toml`. The `--group` parameter requires
+[pip >= 25.1](https://ichard26.github.io/blog/2025/04/whats-new-in-pip-25.1/):
+```bash
+pip install --require-hashes -r requirements.txt
+pip install --group dev
 pre-commit install
 ```
+
+`requirements.txt` is generated from the version ranges in `pyproject.toml`. Do not edit it by hand. After changing a
+dependency in `pyproject.toml`, regenerate it with [uv](https://docs.astral.sh/uv/):
+```bash
+pip install --group lock
+scripts/update-requirements.sh            # keep the current pins where pyproject.toml still allows them
+scripts/update-requirements.sh --upgrade  # move every pin to the newest allowed version
+```
+The workflow "Update requirements" does this once a day and opens a pull request if there are new versions.
+
 To configure the host use a *.env*-file. Within it, a wavemeter is represented by a list of the version of the wavemeter,
 the IP-address or interface of the host and a port of the host. You can also use a *.bat*-file to automate the host.
 

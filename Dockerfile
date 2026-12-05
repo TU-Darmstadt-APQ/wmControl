@@ -32,12 +32,12 @@ RUN apk add --no-cache py3-pip
 # the builder's system pip via `pip --python`, so the venv never contains pip.
 RUN python3 -m venv --without-pip $VIRTUAL_ENV
 
-# Install the runtime dependencies first, so this layer stays cached as long as
-# requirements.txt does not change.
+# Install the runtime dependencies first, so this layer stays cached as long as requirements.txt does not change.
+# They come from the hash-pinned requirements.txt, so a build installs exactly the reviewed files.
 COPY requirements.txt ${WORK_DIR}/
 WORKDIR ${WORK_DIR}
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
-    pip --python $VIRTUAL_ENV/bin/python install -r requirements.txt
+    pip --python $VIRTUAL_ENV/bin/python install --require-hashes -r requirements.txt
 
 # Application code. It is taken from the build context (see .dockerignore for the files, that are left out), so the
 # image always contains exactly the revision that is being built.
@@ -53,7 +53,7 @@ FROM builder AS test
 # The test files are passed explicitly, because not all of them are called test_*.py.
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
     cp -a $VIRTUAL_ENV /tmp/venv-test \
-    && pip --python /tmp/venv-test/bin/python install -r requirements-dev.txt \
+    && pip --python /tmp/venv-test/bin/python install --group test \
     && /tmp/venv-test/bin/python -m pytest --exitfirst testing/*.py \
     && touch /tmp/tests-passed
 
@@ -95,7 +95,7 @@ FROM builder AS builder_dev
 
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
     apk add --no-cache git \
-    && pip --python $VIRTUAL_ENV/bin/python install -r requirements-dev.txt
+    && pip --python $VIRTUAL_ENV/bin/python install --group dev
 
 # ============================================
 # Stage 5: Development stage
