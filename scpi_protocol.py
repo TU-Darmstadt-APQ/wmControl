@@ -52,6 +52,13 @@ class UnexpectedNumberOfParameterException(ScpiException):
         super().__init__(error_code=-115, error_description="Unexpected number of parameters")
 
 
+class DataOutOfRangeException(ScpiException):
+    """A parameter is outside the legal range of the device."""
+
+    def __init__(self):
+        super().__init__(error_code=-222, error_description="Data out of range")
+
+
 def _encode_idn(value: tuple[WavemeterType, int, tuple[int, int]]) -> str:
     wavemeter, serial, software_version = value
     return f"HighFinesse,{wavemeter.name},{serial},{software_version[0]}.{software_version[1]}".upper()
@@ -125,9 +132,16 @@ def _parse_channel_list(channels: str) -> list[int]:
     return [channel - 1 for channel in parsed_channels]
 
 
+# The number of channels supported by the wavemeter library. The library uses the (zero-based) channels 0 to 8.
+MAX_CHANNELS = 9
+
+
 async def _query_channel(
     function: Callable, channels: Iterable[int]
 ) -> Iterable[int] | Iterable[float] | Iterable[Decimal]:
+    channels = list(channels)
+    if not all(0 <= channel < MAX_CHANNELS for channel in channels):
+        raise DataOutOfRangeException()
     coros = [function(channel) for channel in channels]
 
     # results = await asyncio.gather(*coros)
@@ -147,7 +161,8 @@ async def _query_channel(
         if isinstance(results[i], SignalError):
             results[i] = Decimal("NaN")
             continue
-        if isinstance(results[i], WavemeterException):
+        if isinstance(results[i], BaseException):
+            # Do not return an exception as a result
             raise results[i]
 
     return results
