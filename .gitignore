@@ -58,3 +58,10 @@ target/
 
 # Configuration files
 .env
+
+# Virtual environments
+.venv/
+venv/
+
+# Test caches
+.pytest_cache/
