@@ -8,7 +8,7 @@ from pydantic import IPvAnyInterface, TypeAdapter
 
 def parse_wavemeter_config(
     wavemeter_configs: str,
-) -> list[tuple[int, IPv4Interface | IPv6Interface | tuple[IPv4Interface | IPv6Interface] | None, int]]:
+) -> list[tuple[int, IPv4Interface | IPv6Interface | tuple[IPv4Interface | IPv6Interface, ...] | None, int]]:
     """
     Parse the wavemeter config supplied via the WAVEMETERS environment variable.
 
@@ -23,7 +23,7 @@ def parse_wavemeter_config(
     A tuple of tuples of int, IPvAnyInterface, int
         A validated tuple of wavemeter configs
     """
-    ta = TypeAdapter(list[tuple[int, IPvAnyInterface | tuple[IPvAnyInterface] | None, int],])
+    ta = TypeAdapter(list[tuple[int, IPvAnyInterface | tuple[IPvAnyInterface, ...] | None, int],])
     return ta.validate_json(wavemeter_configs)
 
 

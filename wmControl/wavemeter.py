@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import ctypes
+import functools
 import logging
 from decimal import Decimal
 from types import TracebackType
@@ -85,6 +86,7 @@ def _lock_wavemeter(function: Callable[..., Awaitable[Any]]):
 
     """
 
+    @functools.wraps(function)
     async def decorated_function(self, *args, **kwargs):
         async with Wavemeter._lock:
             if Wavemeter._active_id != self.product_id:
@@ -165,18 +167,25 @@ class Wavemeter:
         self.__event_queue = janus.Queue()
 
         try:
-            await self.get_application_index()
-        except NoWavemeterAvailable:
-            # There is no way to tell if the wavemeter is actually available, so we will now try to open the
-            # wavemeter GUI application and try again
-            await self.open_window(self.__application_path, self.product_id)
-            # The open_window function returns before the wavemeter application is able to respond, so we will wait
-            # for the first event which signals that the application is ready to send and receive data
-            async for event in self.read_events():
-                if isinstance(event, WavemeterServerStart):
-                    break
+            try:
+                await self.get_application_index()
+            except NoWavemeterAvailable:
+                # There is no way to tell if the wavemeter is actually available, so we will now try to open the
+                # wavemeter GUI application and try again
+                await self.open_window(self.__application_path, self.product_id)
+                # The open_window function returns before the wavemeter application is able to respond, so we will wait
+                # for the first event which signals that the application is ready to send and receive data
+                async for event in self.read_events():
+                    if isinstance(event, WavemeterServerStart):
+                        break
 
-            await self.get_application_index()
+                await self.get_application_index()
+        except BaseException as exc:
+            # The wavemeter is already registered as connected (and the callback might be installed). Clean up, because
+            # __aexit__() is not called automatically when __aenter__() fails and connect() would refuse to connect
+            # again.
+            await self.__aexit__(type(exc), exc, exc.__traceback__)
+            raise
 
         self.__logger.info("Connected to wavemeter %i.", self.product_id)
 

@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import logging
+import os
 import sys
 from typing import Any, Callable, Coroutine, Iterable, Sequence
 
@@ -12,20 +14,28 @@ from scpi import Commands, split_line
 
 from _version import __version__
 from config_parser import parse_log_level, parse_wavemeter_config
-from scpi_protocol import ScpiException, UnexpectedNumberOfParameterException, create_scpi_protocol
+from scpi_protocol import (
+    HardwareErrorException,
+    ScpiException,
+    UnexpectedNumberOfParameterException,
+    create_scpi_protocol,
+)
 from wmControl.wavemeter import Wavemeter
-from wmControl.wlmConst import WavemeterServerInitialized, WavemeterServerShutdown
+from wmControl.wlmConst import WavemeterException, WavemeterServerInitialized, WavemeterServerShutdown
+
+# The library is located relative to this file, not relative to the current working directory of the process
+_library_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "wmControl")
 
 dll_path = None
 if sys.platform == "win32":
     if config("CONNECTION_TYPE", default="REMOTE") == "LOCAL":
         dll_path = "C:/Windows/System32/wlmData.dll"
     else:
-        dll_path = "./wmControl/wlmData.dll"
+        dll_path = os.path.join(_library_path, "wlmData.dll")
 elif sys.platform == "linux":
     if config("CONNECTION_TYPE", default="REMOTE") == "LOCAL":
         raise ValueError("Cannot connect locally using Linux.")
-    dll_path = "./wmControl/libwlmData.so"
+    dll_path = os.path.join(_library_path, "libwlmData.so")
 
 
 async def read_stream(reader: asyncio.StreamReader, job_queue: asyncio.Queue[bytes]) -> None:
@@ -47,6 +57,9 @@ async def read_stream(reader: asyncio.StreamReader, job_queue: asyncio.Queue[byt
             break
         logging.getLogger(__name__).debug("Received '%s' from client.", request)
         await job_queue.put(request)
+    # The client has closed its side of the connection. Signal the worker, that there will be no more requests after it
+    # has processed the remaining jobs.
+    await job_queue.put(b"")
 
 
 async def write_stream(
@@ -65,6 +78,9 @@ async def write_stream(
     """
     while "sending replies":
         request = await job_queue.get()
+        if not request:
+            # The client has closed the connection and all requests have been processed
+            break
         try:
             request_str = request.decode().rstrip()
         except UnicodeDecodeError:
@@ -86,6 +102,11 @@ async def write_stream(
                 # TODO: reply with an error
                 logging.getLogger(__name__).info("Unknown request received: '%s'.", scpi_requests)
                 break
+            if not isinstance(parsed_command, dict):
+                # The command is part of the protocol, but it is not implemented. Only its description is registered.
+                # TODO: reply with an error
+                logging.getLogger(__name__).info("Unsupported request received: '%s'.", scpi_request.name)
+                continue
             logging.getLogger(__name__).debug("Received SCPI request: %s", parsed_command.get("doc", parsed_command))
             try:
                 function_call = parsed_command["get" if scpi_request.query else "set"]
@@ -95,17 +116,23 @@ async def write_stream(
             result: str
 
             try:
+                call_args = (parsed_command["decode"](scpi_request.args),) if scpi_request.args else ()
                 try:
-                    if scpi_request.args:
-                        coro = function_call(parsed_command["decode"](scpi_request.args))
-                    else:
-                        coro = function_call()
+                    # Test the number of parameters before calling the function, because a coroutine function, that is
+                    # wrapped by a decorator will not raise the TypeError before it is awaited.
+                    inspect.signature(function_call).bind(*call_args)
+                    coro = function_call(*call_args)
                 except TypeError:
                     raise UnexpectedNumberOfParameterException from None
                 result = await coro
             except ScpiException as exc:
                 # Return a SCPI error
                 writer.write(f"{exc}\n".encode())
+                continue
+            except WavemeterException as exc:
+                # The wavemeter returned an error. Do not terminate the connection, but tell the client.
+                logging.getLogger(__name__).info("Error while querying the wavemeter: %r", exc)
+                writer.write(f"{HardwareErrorException()}\n".encode())
                 continue
             except TimeoutError:
                 logging.getLogger(__name__).debug("Timeout error while querying the wavemeter. Dropping request.")
@@ -172,6 +199,10 @@ def create_client_handler(
                     if task_exc is not None:
                         # An exception was raised. Terminate now.
                         logging.getLogger(__name__).error("Error while serving client.", exc_info=task_exc)
+                    elif completed_task is input_task:
+                        # The client has closed its side of the connection. Do not cancel the worker, because it needs
+                        # to reply to the requests, that are still queued. It will terminate when it is done.
+                        continue
                     for pending_task in pending_tasks:
                         pending_task.cancel()
                     try:
@@ -282,7 +313,7 @@ async def main(wavemeter_config: Iterable[tuple[int, IPvAnyInterface | Sequence[
     for wavemeter_id, interface, port in wavemeter_config:
         if interface is not None:
             try:
-                interface_str = [str(iface.ip for iface in interface)]
+                interface_str = [str(iface.ip) for iface in interface]
             except TypeError:
                 # Not an iterable
                 interface_str = str(interface.ip)
