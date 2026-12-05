@@ -2,7 +2,7 @@
 # See https://pre-commit.com/hooks.html for more hooks
 repos:
 -   repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.6.0
+    rev: 2c9f875913ee60ca25ce70243dc24d5b6415598c  # frozen: v4.6.0
     hooks:
     -   id: check-executables-have-shebangs
         # Check for invalid files
@@ -18,17 +18,17 @@ repos:
     -   id: trailing-whitespace
         args: [ --markdown-linebreak-ext=md ]
 -   repo: https://github.com/psf/black
-    rev: 24.8.0
+    rev: b965c2a5026f8ba399283ba3e01898b012853c79  # frozen: 24.8.0
     hooks:
     -   id: black
         args: [ --line-length=120 ]
 -   repo: https://github.com/asottile/blacken-docs
-    rev: 1.16.0
+    rev: 960ead214cd1184149d366c6d27ca6c369ce46b6  # frozen: 1.16.0
     hooks:
     -   id: blacken-docs
         args: [ --line-length=120 ]
 -   repo: https://github.com/PyCQA/isort
-    rev: 5.13.2
+    rev: c655831799765e9593989ee12faba13b6ca391a5  # frozen: 5.13.2
     hooks:
     -   id: isort
         args: ["--profile", "black"]
