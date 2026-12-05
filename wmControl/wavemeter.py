@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import ctypes
+import functools
 import logging
 from decimal import Decimal
 from types import TracebackType
@@ -85,6 +86,7 @@ def _lock_wavemeter(function: Callable[..., Awaitable[Any]]):
 
     """
 
+    @functools.wraps(function)
     async def decorated_function(self, *args, **kwargs):
         async with Wavemeter._lock:
             if Wavemeter._active_id != self.product_id:

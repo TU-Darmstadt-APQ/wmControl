@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import logging
 import sys
 from typing import Any, Callable, Coroutine, Iterable, Sequence
@@ -100,11 +101,12 @@ async def write_stream(
             result: str
 
             try:
+                call_args = (parsed_command["decode"](scpi_request.args),) if scpi_request.args else ()
                 try:
-                    if scpi_request.args:
-                        coro = function_call(parsed_command["decode"](scpi_request.args))
-                    else:
-                        coro = function_call()
+                    # Test the number of parameters before calling the function, because a coroutine function, that is
+                    # wrapped by a decorator will not raise the TypeError before it is awaited.
+                    inspect.signature(function_call).bind(*call_args)
+                    coro = function_call(*call_args)
                 except TypeError:
                     raise UnexpectedNumberOfParameterException from None
                 result = await coro
