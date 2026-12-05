@@ -1,6 +1,6 @@
 """
 Tests for the stub of the wavemeter library, that is used by the smoke test of the Docker image (see
-testing/smoke/smoke-test.sh). The tests make sure, that the committed C source matches the bindings. If a C compiler is
+testing/smoke/smoke-test.sh). The tests make sure, that the generated C source matches the bindings. If a C compiler is
 available, the stub is compiled and loaded by the real bindings using ctypes.
 """
 
@@ -25,13 +25,8 @@ PRODUCT_ID = 4711
 C_COMPILER = shutil.which("cc") or shutil.which("gcc")
 
 
-def test_committed_stub_is_up_to_date():
-    """The stub is generated from the bindings. Regenerate it as described in testing/wlm_stub.py if this test fails."""
-    assert wlm_stub.STUB_SOURCE.read_text(encoding="utf-8") == wlm_stub.generate()
-
-
 def test_stub_exports_exactly_the_functions_bound_by_load_dll():
-    exported = wlm_stub.read_exported_functions(wlm_stub.STUB_SOURCE.read_text(encoding="utf-8"))
+    exported = wlm_stub.read_exported_functions(wlm_stub.generate())
     prototypes = wlm_stub.read_c_prototypes()
 
     assert len(prototypes) == 166
@@ -56,9 +51,12 @@ def stub_library(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """Compile the stub the same way the smoke test does."""
     if C_COMPILER is None or os.name == "nt":
         pytest.skip("Needs a C compiler, that builds a shared library for ctypes.CDLL")
-    library = tmp_path_factory.mktemp("stub") / "libwlmData.so"
+    directory = tmp_path_factory.mktemp("stub")
+    source = directory / "wlmData_stub.c"
+    source.write_text(wlm_stub.generate(), encoding="utf-8")
+    library = directory / "libwlmData.so"
     subprocess.run(
-        [C_COMPILER, "-shared", "-fPIC", "-Wall", "-Werror", "-o", str(library), str(wlm_stub.STUB_SOURCE)],
+        [C_COMPILER, "-shared", "-fPIC", "-Wall", "-Werror", "-o", str(library), str(source)],
         check=True,
         timeout=60,
     )
