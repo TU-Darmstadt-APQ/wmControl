@@ -128,6 +128,9 @@ async def write_stream(
             except ScpiException as exc:
                 # Return a SCPI error
                 writer.write(f"{exc}\n".encode())
+                # Wait for the client to read the reply. Otherwise, a client that does not read its replies can grow
+                # the write buffer without limit.
+                await writer.drain()
                 continue
             except WavemeterException as exc:
                 # The wavemeter returned an error. Do not terminate the connection, but tell the client.
