@@ -282,7 +282,7 @@ async def main(wavemeter_config: Iterable[tuple[int, IPvAnyInterface | Sequence[
     for wavemeter_id, interface, port in wavemeter_config:
         if interface is not None:
             try:
-                interface_str = [str(iface.ip for iface in interface)]
+                interface_str = [str(iface.ip) for iface in interface]
             except TypeError:
                 # Not an iterable
                 interface_str = str(interface.ip)
