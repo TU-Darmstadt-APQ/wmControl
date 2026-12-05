@@ -33,25 +33,18 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
 
-    # Jobs flagged as experimental are reported, but do not fail the pipeline.
-    continue-on-error: ${{ matrix.experimental }}
-
     strategy:
       # Always test all Python versions, even if one of them fails
       fail-fast: false
       matrix:
         os: [ "ubuntu-latest" ]
         python-version: [ "3.13", "3.14", "3.15" ]
-        experimental: [ false ]
         include:
-          # The wavemeter DLL is only available for Windows, so Windows is the platform used in production. These jobs
-          # are informational until the test suite is known to pass on Windows.
+          # The wavemeter DLL is only available for Windows, so Windows is the platform used in production
           - os: "windows-latest"
             python-version: "3.13"
-            experimental: true
           - os: "windows-latest"
             python-version: "3.15"
-            experimental: true
 
     defaults:
       run:
