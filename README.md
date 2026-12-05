@@ -6,19 +6,26 @@
 Wavemeter HighFinesse WS8 control via ethernet.
 
 Creates a host which serves for every connected wavemeter. It uses SCPI for communication with the wavemeters.
-```
+```python
 import asyncio
 
 
-request = "MEASURE:WAVELENGTH (@1,2)\n"  # SCPI-command
-reader, writer = await asyncio.open_connection(interface, port)  # Interface and port of wavemeter server.
-await writer.write(request.encode())
-await writer.drain()
+async def main():
+    request = "MEASURE:WAVELENGTH? (@1,2)\n"  # SCPI-command
+    reader, writer = await asyncio.open_connection(interface, port)  # Interface and port of wavemeter server.
+    writer.write(request.encode())
+    await writer.drain()
 
-wave_1 = await reader.readline().decode().rstrip()
-print("Wavelength channel 1: ", wave_1)
-wave_2 = await reader.readline().decode().rstrip()
-print("Wavelength channel 2: ", wave_2)
+    # The results of all channels are returned as a comma separated list in a single line
+    wave_1, wave_2 = (await reader.readline()).decode().rstrip().split(",")
+    print("Wavelength channel 1: ", wave_1)
+    print("Wavelength channel 2: ", wave_2)
+
+    writer.close()
+    await writer.wait_closed()
+
+
+asyncio.run(main())
 ```
 
 # Installation instructions
