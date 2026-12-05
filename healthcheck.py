@@ -37,9 +37,11 @@ def query_server(host: str, port: int) -> None:
     """
     with socket.create_connection((host, port), timeout=TIMEOUT) as connection:
         connection.sendall(b"*IDN?\n")
-        # Any reply will do. A SCPI error shows that the server is alive as well.
-        if not connection.recv(1):
-            raise ConnectionError("The connection was closed by the server")
+        # Any reply will do. A SCPI error shows that the server is alive as well. Read the whole line, because closing
+        # a connection with unread data resets it and the server would log an error for every health check.
+        with connection.makefile("rb") as reply:
+            if not reply.readline():
+                raise ConnectionError("The connection was closed by the server")
 
 
 def main() -> int:

@@ -28,3 +28,35 @@ test = [
     "pytest-asyncio>=1.5.0,<2",
     "pytest-cov>=7.1.0,<8",
 ]
+
+[tool.pytest.ini_options]
+# The tests are passed explicitly (testing/*.py), because the legacy test files are not called test_*.py
+testpaths = ["testing"]
+python_files = ["*.py"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+asyncio_default_test_loop_scope = "function"
+# Dump the stack of all threads if a test hangs (the tests themselves use timeouts for all I/O)
+faulthandler_timeout = 120
+
+[tool.coverage.run]
+branch = true
+relative_files = true
+source = ["."]
+omit = [
+    "testing/*",
+    ".venv/*",
+    "venv/*",
+    "env/*",
+]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+
+[tool.black]
+line-length = 120
+
+[tool.isort]
+profile = "black"
+line_length = 120
