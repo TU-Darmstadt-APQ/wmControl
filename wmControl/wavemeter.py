@@ -180,10 +180,11 @@ class Wavemeter:
                         break
 
                 await self.get_application_index()
-        except BaseException:
+        except BaseException as exc:
             # The wavemeter is already registered as connected (and the callback might be installed). Clean up, because
-            # __aexit__() is not called when __aenter__() fails and connect() would refuse to connect again.
-            await self.disconnect()
+            # __aexit__() is not called automatically when __aenter__() fails and connect() would refuse to connect
+            # again.
+            await self.__aexit__(type(exc), exc, exc.__traceback__)
             raise
 
         self.__logger.info("Connected to wavemeter %i.", self.product_id)
