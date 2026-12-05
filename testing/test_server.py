@@ -500,9 +500,15 @@ async def test_handler_terminates_when_the_client_resets_the_connection(
         # The connection error is handled by the server
         assert await scpi_server.wait_for_handlers() == [None]
 
-    (record,) = [record for record in caplog.records if record.name == server.__name__]
-    assert record.getMessage() == "Error while serving client."
-    assert isinstance(record.exc_info[1], ConnectionError)
+    records = [record for record in caplog.records if record.name == server.__name__]
+    # The selector event loop (Linux) raises the connection error in the handler, which logs it. The proactor event
+    # loop (Windows) reports a reset connection as the end of the stream, so there is nothing to log.
+    assert len(records) <= 1
+    for record in records:
+        assert record.getMessage() == "Error while serving client."
+        assert isinstance(record.exc_info[1], ConnectionError)
+    if sys.platform != "win32":
+        assert len(records) == 1
     assert await (await scpi_server.connect()).query("*IDN?") == IDN_REPLY
 
 
