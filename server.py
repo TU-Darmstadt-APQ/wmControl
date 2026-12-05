@@ -376,28 +376,37 @@ async def main(wavemeter_config: Iterable[tuple[int, IPvAnyInterface | Sequence[
     await asyncio.gather(*server_list)
 
 
-logging.basicConfig(
-    # format="%(asctime)s.%(msecs)03d %(levelname)-8s %(message)s",
-    format="%(message)s",
-    level=config("APPLICATION_LOG_LEVEL", default=logging.INFO, cast=parse_log_level),
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
+def run() -> None:
+    """
+    Configure the logging, read the wavemeter configuration from the environment and run the SCPI daemon until it is
+    interrupted.
+    """
+    logging.basicConfig(
+        # format="%(asctime)s.%(msecs)03d %(levelname)-8s %(message)s",
+        format="%(message)s",
+        level=config("APPLICATION_LOG_LEVEL", default=logging.INFO, cast=parse_log_level),
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
 
-# 536: Quips B WS-6 192.168.1.240
-# 4711: Quips B WS-8 192.168.1.240
-# 4734: Quips C WS-8 192.168.1.45
-try:
-    wavemeters = parse_wavemeter_config(config("WAVEMETERS"))
-except UndefinedValueError:
-    logging.getLogger(__name__).error("No wavemeters defined. Check the 'WAVEMETERS' environment variable.")
-except ValidationError as validation_exc:
-    logging.getLogger(__name__).error(f"Invalid wavemeter configuration: {validation_exc}")
-else:
+    # 536: Quips B WS-6 192.168.1.240
+    # 4711: Quips B WS-8 192.168.1.240
+    # 4734: Quips C WS-8 192.168.1.45
     try:
-        asyncio.run(main(wavemeters))
-    except KeyboardInterrupt:
-        pass
-    finally:
-        logging.getLogger(__name__).warning("#################################################")
-        logging.getLogger(__name__).warning("Stopping SCPI daemon...")
-        logging.getLogger(__name__).warning("#################################################")
+        wavemeters = parse_wavemeter_config(config("WAVEMETERS"))
+    except UndefinedValueError:
+        logging.getLogger(__name__).error("No wavemeters defined. Check the 'WAVEMETERS' environment variable.")
+    except ValidationError as validation_exc:
+        logging.getLogger(__name__).error(f"Invalid wavemeter configuration: {validation_exc}")
+    else:
+        try:
+            asyncio.run(main(wavemeters))
+        except KeyboardInterrupt:
+            pass
+        finally:
+            logging.getLogger(__name__).warning("#################################################")
+            logging.getLogger(__name__).warning("Stopping SCPI daemon...")
+            logging.getLogger(__name__).warning("#################################################")
+
+
+if __name__ == "__main__":
+    run()
