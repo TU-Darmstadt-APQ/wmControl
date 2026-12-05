@@ -184,13 +184,18 @@ class AsyncEventBus:
         """
         self.__logger.debug("Calling function '%s' with args: %s, kwargs: %s", event_name, args, kwargs)
         try:
-            gen_or_func: Coroutine | AsyncGenerator = self.__registered_calls[event_name](*args, **kwargs)
-            if isasyncgen(gen_or_func):
-                return gen_or_func
-            return await cast(Coroutine, gen_or_func)
+            function = self.__registered_calls[event_name]
         except KeyError:
             if not ignore_unregistered:
                 raise TopicNotRegisteredError(f"Function {event_name} is not registered.") from None
+            return None
+
+        # Do not call the function within the try block above. A KeyError raised by the function must not be mistaken
+        # for an unregistered function.
+        gen_or_func: Coroutine | AsyncGenerator = function(*args, **kwargs)
+        if isasyncgen(gen_or_func):
+            return gen_or_func
+        return await cast(Coroutine, gen_or_func)
 
 
 event_bus = AsyncEventBus()
