@@ -10,6 +10,10 @@ from decimal import Decimal
 
 from wmControl.wlmConst import (
     ControlFlags,
+    NoWavemeterAvailable,
+    ResERR_NotAvailable,
+    ResERR_WlmMissing,
+    ResourceNotAvailable,
     WavemeterException,
     WavemeterType,
     cCtrlWLMShow,
@@ -849,17 +853,21 @@ def register_callback(dll: ctypes.WinDLL | ctypes.CDLL, notification_type: int, 
     dll.Instantiate(cInstNotification, notification_type, callback_pointer, 0)
 
 
+# The Set...-functions return ResERR_* result codes, which use different values than the Err* codes of the getters
+_setter_exceptions = {
+    ResERR_WlmMissing: NoWavemeterAvailable,
+    ResERR_NotAvailable: ResourceNotAvailable,
+}
+
+
 def _setter_error_handling(name: str, result: int, value: bool | int) -> None:
     """Common error handler for setter functions."""
-    striped_name = name.rstrip("set_").replace("_", "")
-    if result <= 0:
-        try:
-            raise wavemeter_exceptions[result]("Error setting %s to %s", (striped_name, str(value)))
-        except KeyError:
-            logging.getLogger(__name__).error(
-                "Invalid return type received while calling '%s': %i", (striped_name, result)
-            )
-            raise WavemeterException("Error setting %s to %s", (striped_name, str(value))) from None
+    # ResERR_NoErr (0) signals success, all errors are negative
+    if result < 0:
+        striped_name = name.removeprefix("set_").replace("_", " ")
+        raise _setter_exceptions.get(result, WavemeterException)(
+            f"Error setting {striped_name} to {value}. Result code: {result}"
+        )
 
 
 def get_wavelength(dll: ctypes.WinDLL | ctypes.CDLL, channel: int) -> Decimal:
@@ -893,7 +901,7 @@ def get_switch_mode(dll: ctypes.WinDLL | ctypes.CDLL) -> bool:
 
 
 def set_switch_mode(dll: ctypes.WinDLL | ctypes.CDLL, enable: bool) -> None:
-    result = wavemeter_exceptions.get(dll.SetSwitcherMode(int(enable)))
+    result = dll.SetSwitcherMode(int(enable))
     _setter_error_handling(set_switch_mode.__name__, result, enable)
 
 
@@ -974,5 +982,5 @@ def open_window(dll: ctypes.WinDLL | ctypes.CDLL, application_path: str | None, 
 
 
 def set_auto_calibration_mode(dll: ctypes.WinDLL | ctypes.CDLL, enable: bool) -> None:
-    result = wavemeter_exceptions.get(dll.SetAutoCal(int(enable)))
+    result = dll.SetAutoCal(int(enable))
     _setter_error_handling(set_auto_calibration_mode.__name__, result, enable)
