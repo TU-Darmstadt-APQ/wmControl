@@ -48,6 +48,20 @@ the IP-address or interface of the host and a port of the host. You can also use
 
 An example for both is shown in the example dictionary.
 
+## Security considerations
+The SCPI server is a raw TCP socket server. As usual for SCPI over raw sockets, there is **no authentication and no
+encryption**. Every host that can reach the port can query the wavemeter. The server only implements queries and does
+not expose any command that changes the state of the wavemeter.
+
+* Bind each wavemeter to the IP address of a trusted (lab) network interface. Setting the interface to `null` binds the
+  server to *all* interfaces of the host. Use `"127.0.0.1"` to serve local clients only.
+* Do not expose the port to untrusted networks. Use a firewall, or a VPN/SSH tunnel for remote access.
+* A request line is limited to 64 KiB and a channel list to 64 channels. The number of simultaneous clients per
+  wavemeter is limited to 100 and can be changed using the `MAX_CLIENTS` environment variable. Idle connections are not
+  closed by the server.
+* The connection from the server to the HighFinesse wavemeter application (see `wlmData.ini`) is not authenticated
+  either and must be kept on a trusted network.
+
 ## Versioning
 
 We use [SemVer](http://semver.org/) for versioning. For the versions available, see the [tags on this repository](../../tags).
