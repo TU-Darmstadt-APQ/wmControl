@@ -2198,7 +2198,7 @@ class Exposure1(Exposure):
     mode = MeasureMode.cmiExposureValue1
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=1, ccd_array=1)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=0, ccd_array=0)
 
 
 @dataclass(init=False)
@@ -2208,7 +2208,7 @@ class Exposure2(Exposure):
     mode = MeasureMode.cmiExposureValue2
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=1, ccd_array=2)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=0, ccd_array=1)
 
 
 @dataclass(init=False)
@@ -2218,7 +2218,7 @@ class Exposure11(Exposure):
     mode = MeasureMode.cmiExposureValue11
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=1, ccd_array=1)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=0, ccd_array=0)
 
 
 @dataclass(init=False)
@@ -2228,7 +2228,7 @@ class Exposure12(Exposure):
     mode = MeasureMode.cmiExposureValue12
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=2, ccd_array=1)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=1, ccd_array=0)
 
 
 @dataclass(init=False)
@@ -2238,7 +2238,7 @@ class Exposure13(Exposure):
     mode = MeasureMode.cmiExposureValue13
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=3, ccd_array=1)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=2, ccd_array=0)
 
 
 @dataclass(init=False)
@@ -2248,7 +2248,7 @@ class Exposure14(Exposure):
     mode = MeasureMode.cmiExposureValue14
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=4, ccd_array=1)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=3, ccd_array=0)
 
 
 @dataclass(init=False)
@@ -2258,7 +2258,7 @@ class Exposure15(Exposure):
     mode = MeasureMode.cmiExposureValue15
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=5, ccd_array=1)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=4, ccd_array=0)
 
 
 @dataclass(init=False)
@@ -2268,7 +2268,7 @@ class Exposure16(Exposure):
     mode = MeasureMode.cmiExposureValue16
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=6, ccd_array=1)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=5, ccd_array=0)
 
 
 @dataclass(init=False)
@@ -2278,7 +2278,7 @@ class Exposure17(Exposure):
     mode = MeasureMode.cmiExposureValue17
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=7, ccd_array=1)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=6, ccd_array=0)
 
 
 @dataclass(init=False)
@@ -2288,7 +2288,7 @@ class Exposure18(Exposure):
     mode = MeasureMode.cmiExposureValue18
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=8, ccd_array=1)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=7, ccd_array=0)
 
 
 @dataclass(init=False)
@@ -2298,7 +2298,7 @@ class Exposure21(Exposure):
     mode = MeasureMode.cmiExposureValue21
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=1, ccd_array=2)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=0, ccd_array=1)
 
 
 @dataclass(init=False)
@@ -2308,7 +2308,7 @@ class Exposure22(Exposure):
     mode = MeasureMode.cmiExposureValue22
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=2, ccd_array=2)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=1, ccd_array=1)
 
 
 @dataclass(init=False)
@@ -2318,7 +2318,7 @@ class Exposure23(Exposure):
     mode = MeasureMode.cmiExposureValue23
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=3, ccd_array=2)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=2, ccd_array=1)
 
 
 @dataclass(init=False)
@@ -2328,7 +2328,7 @@ class Exposure24(Exposure):
     mode = MeasureMode.cmiExposureValue24
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=4, ccd_array=2)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=3, ccd_array=1)
 
 
 @dataclass(init=False)
@@ -2338,7 +2338,7 @@ class Exposure25(Exposure):
     mode = MeasureMode.cmiExposureValue25
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=5, ccd_array=2)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=4, ccd_array=1)
 
 
 @dataclass(init=False)
@@ -2348,7 +2348,7 @@ class Exposure26(Exposure):
     mode = MeasureMode.cmiExposureValue26
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=6, ccd_array=2)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=5, ccd_array=1)
 
 
 @dataclass(init=False)
@@ -2358,7 +2358,7 @@ class Exposure27(Exposure):
     mode = MeasureMode.cmiExposureValue27
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=7, ccd_array=2)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=6, ccd_array=1)
 
 
 @dataclass(init=False)
@@ -2368,7 +2368,7 @@ class Exposure28(Exposure):
     mode = MeasureMode.cmiExposureValue28
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=8, ccd_array=2)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=7, ccd_array=1)
 
 
 @dataclass
@@ -2401,7 +2401,7 @@ class Power1(Power):
     mode = MeasureMode.cmiPower1
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=1)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=0)
 
 
 @dataclass(init=False)
@@ -2411,7 +2411,7 @@ class Power2(Power):
     mode = MeasureMode.cmiPower2
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=2)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=1)
 
 
 @dataclass(init=False)
@@ -2421,7 +2421,7 @@ class Power3(Power):
     mode = MeasureMode.cmiPower3
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=3)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=2)
 
 
 @dataclass(init=False)
@@ -2431,7 +2431,7 @@ class Power4(Power):
     mode = MeasureMode.cmiPower4
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=4)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=3)
 
 
 @dataclass(init=False)
@@ -2441,7 +2441,7 @@ class Power5(Power):
     mode = MeasureMode.cmiPower5
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=5)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=4)
 
 
 @dataclass(init=False)
@@ -2451,7 +2451,7 @@ class Power6(Power):
     mode = MeasureMode.cmiPower6
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=6)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=5)
 
 
 @dataclass(init=False)
@@ -2461,7 +2461,7 @@ class Power7(Power):
     mode = MeasureMode.cmiPower7
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=7)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=6)
 
 
 @dataclass(init=False)
@@ -2471,7 +2471,7 @@ class Power8(Power):
     mode = MeasureMode.cmiPower8
 
     def __init__(self, version, int_val, *_args, **_kwargs):
-        super().__init__(product_id=version, value=Decimal(int_val), channel=8)
+        super().__init__(product_id=version, value=Decimal(int_val), channel=7)
 
 
 @dataclass
