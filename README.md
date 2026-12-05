@@ -34,6 +34,10 @@ asyncio.run(main())
 python3 -m venv env  # Create a virtual environment for the build tools
 source env/bin/activate
 pip install -r requirements.txt
+```
+For development, also install the test and development tools:
+```bash
+pip install -r requirements-dev.txt
 pre-commit install
 ```
 
@@ -41,6 +45,10 @@ pre-commit install
 ```
 conda install pip
 pip install -r requirements.txt
+```
+For development, also install the test and development tools:
+```
+pip install -r requirements-dev.txt
 pre-commit install
 ```
 To configure the host use a *.env*-file. Within it, a wavemeter is represented by a list of the version of the wavemeter,
