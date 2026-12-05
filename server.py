@@ -53,6 +53,9 @@ async def read_stream(reader: asyncio.StreamReader, job_queue: asyncio.Queue[byt
             break
         logging.getLogger(__name__).debug("Received '%s' from client.", request)
         await job_queue.put(request)
+    # The client has closed its side of the connection. Signal the worker, that there will be no more requests after it
+    # has processed the remaining jobs.
+    await job_queue.put(b"")
 
 
 async def write_stream(
@@ -71,6 +74,9 @@ async def write_stream(
     """
     while "sending replies":
         request = await job_queue.get()
+        if not request:
+            # The client has closed the connection and all requests have been processed
+            break
         try:
             request_str = request.decode().rstrip()
         except UnicodeDecodeError:
@@ -189,6 +195,10 @@ def create_client_handler(
                     if task_exc is not None:
                         # An exception was raised. Terminate now.
                         logging.getLogger(__name__).error("Error while serving client.", exc_info=task_exc)
+                    elif completed_task is input_task:
+                        # The client has closed its side of the connection. Do not cancel the worker, because it needs
+                        # to reply to the requests, that are still queued. It will terminate when it is done.
+                        continue
                     for pending_task in pending_tasks:
                         pending_task.cancel()
                     try:
