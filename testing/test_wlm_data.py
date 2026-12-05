@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import ctypes
 import logging
+import re
 from decimal import Decimal
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -12,7 +14,6 @@ import pytest
 
 import wmControl.wlmData as wlmData
 from testing.fake_wlm import FakeWlmDll
-from testing.wlm_stub import read_c_prototypes
 from wmControl import wlmConst
 from wmControl.wlmConst import (
     HighSignalError,
@@ -38,6 +39,29 @@ C_TYPES = {
     "double*": ctypes.POINTER(ctypes.c_double),
     "char*": ctypes.POINTER(ctypes.c_char),
 }
+# The callback prototypes are documented in the bindings, but they are not functions exported by the library
+CALLBACK_PROTOTYPES = {"CallbackProc", "CallbackProcEx"}
+
+
+def read_c_prototypes() -> dict[str, tuple[str, list[str]]]:
+    """
+    Read the C prototypes from the comments of the bindings, which are generated from wlmData.h.
+
+    Returns
+    -------
+    dict
+        The return type and the types of the parameters by function name
+    """
+    source = Path(wlmData.__file__).read_text(encoding="utf-8")
+    prototypes = {}
+    for return_type, name, parameters in re.findall(r"^    # ([\w ]+?\*?) (\w+)\((.*)\)$", source, flags=re.MULTILINE):
+        if name in CALLBACK_PROTOTYPES:
+            continue
+        parameter_types = [parameter.strip().rsplit(" ", 1)[0] for parameter in parameters.split(",")]
+        prototypes[name] = (return_type, [] if parameter_types == ["void"] else parameter_types)
+    return prototypes
+
+
 C_PROTOTYPES = read_c_prototypes()
 
 

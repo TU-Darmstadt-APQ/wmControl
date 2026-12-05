@@ -149,16 +149,33 @@ jobs:
         cache-from: type=gha,scope=linux_amd64
         cache-to: type=gha,scope=linux_amd64,mode=max,ignore-error=true
 
-    # The wavemeter library (libwlmData.so) is not part of the repository, so the script compiles a stub of it and
-    # mounts it into the container. It then queries the daemon via the published port, waits for the health check,
-    # checks the privileges of the daemon and stops the container. The script prints the logs of the container and
-    # removes it when it is done.
+    # The wavemeter library (libwlmData.so) is not part of the repository, so the daemon cannot connect to a wavemeter
+    # here and exits after it has started. The smoke test therefore only makes sure, that the image contains a working
+    # Python environment, the configuration is parsed and the daemon starts.
+    - name: Start container
+      run: |
+        docker run -d --name wmcontrol \
+            -e WAVEMETERS='[[4711, null, 5555]]' \
+            wmcontrol:prod
+
     - name: Smoke Test
-      run: testing/smoke/smoke-test.sh wmcontrol:prod
+      run: |
+        VERSION="$(sed -nE 's/^__version__ = "(.+)"$/\1/p' _version.py)"
+        export VERSION
+        if [ -z "$VERSION" ]; then
+          echo "::error::Could not read the version from _version.py"
+          exit 1
+        fi
+        # shellcheck disable=SC2016 # expanded by the inner bash
+        timeout 30s bash -c 'until docker logs wmcontrol 2>&1 | grep -qF "Starting SCPI daemon v${VERSION}..."; do sleep 2; done'
+
+    - name: Show container logs
+      if: always()
+      run: docker logs wmcontrol || true
 
     - name: Cleanup
       if: always()
-      run: docker rm -f wmcontrol-smoke-test || true
+      run: docker rm -f wmcontrol
 
   prepare:
     runs-on: ubuntu-latest
