@@ -1,11 +1,8 @@
 name: Generate SBOM
 on:
-  workflow_run:
-    workflows: [ "CI/CD Pipeline" ]
-    types:
-      - completed
-    branches:
-      - main
+  # Started by the "CI/CD Pipeline" workflow after it has pushed a new :main image, so nothing runs for pushes that did
+  # not change the image. Can also be started by hand.
+  workflow_dispatch:
 
 permissions: {}
 
@@ -17,13 +14,10 @@ env:
 
 jobs:
   generate-sbom:
-    if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push'
-    # Only the newest SBOM run per branch matters (it scans the mutable :main
-    # tag), so a newer run supersedes an older one still in progress.
+    # Only the newest SBOM run matters (it scans the mutable :main tag), so a
+    # newer run supersedes an older one still in progress.
     concurrency:
-      group: ${{ github.workflow }}-${{ github.event.workflow_run.head_branch }}
+      group: ${{ github.workflow }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
     permissions:
