@@ -31,7 +31,7 @@ repos:
     rev: 9f905615631c545f5aea2516508109350d1d2f7d  # frozen: 9.0.2
     hooks:
     -   id: isort
-        args: ["--profile", "black"]
+        args: ["--profile", "black", "--line-length=120"]
 -   repo: https://github.com/rhysd/actionlint
     rev: 914e7df21a07ef503a81201c76d2b11c789d3fca  # frozen: v1.7.12
     hooks:
