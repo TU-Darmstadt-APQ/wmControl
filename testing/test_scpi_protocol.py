@@ -281,7 +281,7 @@ async def test_protocol_queries_the_wavemeter(protocol, fake_dll: FakeWlmDll):
     assert await query("MEAS:WAVE", "(@1,2,3)") == "6.325E-7,7.8025E-7,9.91E+37"
     assert await query("MEAS:FREQ", "(@2,1)") == "3.8425E+14,4.735E+14"
     assert await query("MEAS:TEMP") == "23.5"
-    assert await query("ROUT:CLOS:STAT") == "2"
+    assert await query("ROUT:CLOS:STAT") == "(@3)"
     assert await query("FETC:CH:COUNT") == "8"
     assert await query("CAL:WAVE") == "633"
     assert await query("CAL:WAVE:PREC") == "632.75"
