@@ -5,9 +5,9 @@ on:
     - cron: "0 0 * * *"
   workflow_dispatch:
 
+# Least privilege by default; the job declares what it needs.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: update-python
@@ -21,7 +21,12 @@ env:
 
 jobs:
   update-python:
+    name: Update the Python version of the Docker image
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # Push the branch with the updated Dockerfile
+      pull-requests: write # Open the pull request and close superseded ones
     steps:
       - name: Checkout source repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
