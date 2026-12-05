@@ -1,4 +1,4 @@
-![Tests](../../actions/workflows/pytest.yml/badge.svg)
+[![CI workflow](https://img.shields.io/github/actions/workflow/status/TU-Darmstadt-APQ/wmControl/ci.yml?branch=main&label=ci&logo=github)](../../actions?workflow=ci)
 [![code style](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 [![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](LICENSE)
 ![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=flat&logo=docker&logoColor=white)

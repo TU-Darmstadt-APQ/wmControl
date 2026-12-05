@@ -1,0 +1,22 @@
+.git
+.github
+.gitignore
+.pre-commit-config.yaml
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.mypy_cache
+.venv
+venv
+env
+Dockerfile
+.dockerignore
+
+# Local configuration. It may contain site specific settings and must be supplied at runtime.
+.env
+
+# Coverage reports
+.coverage
+.coverage.*
+coverage.xml
+htmlcov

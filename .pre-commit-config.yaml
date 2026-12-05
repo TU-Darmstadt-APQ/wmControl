@@ -5,15 +5,13 @@ repos:
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
     hooks:
     -   id: check-executables-have-shebangs
+    -   id: check-shebang-scripts-are-executable
         # Check for invalid files
     -   id: check-toml
         # Check Python files
     -   id: end-of-file-fixer
-    -   id: fix-encoding-pragma
-        args: [ --remove ]
     -   id: mixed-line-ending
         args: [ --fix=lf ]
-    -   id: check-executables-have-shebangs
     -   id: requirements-txt-fixer
     -   id: trailing-whitespace
         args: [ --markdown-linebreak-ext=md ]
@@ -31,7 +29,7 @@ repos:
     rev: 9f905615631c545f5aea2516508109350d1d2f7d  # frozen: 9.0.2
     hooks:
     -   id: isort
-        args: ["--profile", "black"]
+        args: ["--profile", "black", "--line-length=120"]
 -   repo: https://github.com/rhysd/actionlint
     rev: 914e7df21a07ef503a81201c76d2b11c789d3fca  # frozen: v1.7.12
     hooks:
