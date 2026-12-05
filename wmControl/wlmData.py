@@ -932,7 +932,7 @@ def get_wavemeter_index(dll: ctypes.WinDLL | ctypes.CDLL, serial: int) -> int:
             logging.getLogger(__name__).error(
                 "Invalid return type received while calling 'get_wavemeter_index': %i", result
             )
-            raise wavemeter_exceptions[result]("Error searching a wavemeter with product id %i", serial) from None
+            raise WavemeterException("Error searching a wavemeter with product id %i", serial) from None
     return result
 
 
@@ -945,7 +945,7 @@ def set_active_wavemeter(dll: ctypes.WinDLL | ctypes.CDLL, serial: int) -> None:
             logging.getLogger(__name__).error(
                 "Invalid return type received while calling 'set_active_wavemeter': %i", wavemeter_index
             )
-            raise wavemeter_exceptions[wavemeter_index]("Error switching to wavemeter %i", serial) from None
+            raise WavemeterException("Error switching to wavemeter %i", serial) from None
 
 
 def get_wavemeter_info(dll: ctypes.WinDLL | ctypes.CDLL) -> tuple[WavemeterType, int, tuple[int, int]]:
