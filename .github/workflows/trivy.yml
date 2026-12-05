@@ -100,17 +100,20 @@ jobs:
 
       - name: Publish Trivy results to workflow summary (${{ env.IMAGE_NAME_LC }} / ${{ matrix.docker-tag }})
         if: always()
+        env:
+          DOCKER_TAG: ${{ matrix.docker-tag }}
         run: |
+          # IMAGE_NAME_LC was written to GITHUB_ENV above, so it is already an environment variable.
           if [[ -s trivy.txt ]]; then
             {
-              echo "## Trivy scan: ${{ env.IMAGE_NAME_LC }}:${{ matrix.docker-tag }}"
+              echo "## Trivy scan: ${IMAGE_NAME_LC}:${DOCKER_TAG}"
               echo
               echo '```text'
               cat trivy.txt
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "## Trivy scan: ${{ env.IMAGE_NAME_LC }}:${{ matrix.docker-tag }}" >> "$GITHUB_STEP_SUMMARY"
+            echo "## Trivy scan: ${IMAGE_NAME_LC}:${DOCKER_TAG}" >> "$GITHUB_STEP_SUMMARY"
             echo "No Trivy output file was produced." >> "$GITHUB_STEP_SUMMARY"
           fi
 
