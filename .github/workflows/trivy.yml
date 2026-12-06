@@ -1,8 +1,8 @@
 name: Trivy vulnerability test
 
 on:
-  # Started by the "CI/CD Pipeline" workflow after it has pushed a new image, so nothing runs for pushes that did not
-  # change the image. Can also be started by hand.
+  # Started by the "CI/CD Pipeline" workflow after it has pushed a new image, so nothing runs (and nothing is
+  # billed) for pushes that did not change the image. Can also be started by hand.
   workflow_dispatch:
   schedule:
     - cron: '0 0 * * 1'
@@ -55,7 +55,9 @@ jobs:
       # commit and version the image was built from off its OCI labels (set by
       # docker/metadata-action in the CI workflow) and attribute the results to
       # that git ref instead.
+      # Only needed for the SARIF upload, which is limited to public repositories.
       - name: Determine the git ref the image was built from
+        if: ${{ github.event.repository.private == false }}
         id: source
         env:
           GH_TOKEN: ${{ github.token }}
