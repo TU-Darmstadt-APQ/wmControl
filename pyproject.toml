@@ -8,25 +8,25 @@ description = "SCPI server for HighFinesse wavemeters."
 license = "GPL-3.0-or-later"
 requires-python = ">=3.13"
 dependencies = [
-    "janus>=2.1.1,<3",
-    "pydantic>=2.14.4,<3",
-    "python-decouple>=3.8,<4",
-    "scpi-protocol>=0.2.0,<0.3",
+    "janus~=2.1.1",
+    "pydantic~=2.14.4",
+    "python-decouple~=3.8",
+    "scpi-protocol~=0.2.0",
 ]
 
 [dependency-groups]
 # Regenerates the hash-pinned requirements.txt, see scripts/update-requirements.sh
 lock = [
-    "uv>=0.13,<0.14",
+    "uv~=0.13.13",
 ]
 dev = [
-    "pre_commit>=4.7.0,<4.8.0",
+    "pre_commit~=4.7.0",
     {include-group = "test"},
 ]
 test = [
-    "pytest>=9.2.0,<10",
-    "pytest-asyncio>=1.5.0,<2",
-    "pytest-cov>=7.1.0,<8",
+    "pytest~=9.2.0",
+    "pytest-asyncio~=1.5.0",
+    "pytest-cov~=7.1.0",
 ]
 
 [tool.pytest.ini_options]
