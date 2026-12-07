@@ -15,8 +15,11 @@ ENV
 Dockerfile
 .dockerignore
 
-# Maintenance scripts that are not part of the application
+# Documentation, maintenance scripts and the tools of the GitHub workflows are not part of the application
+**/*.md
+**/*.rst
 scripts/
+requirements-workflows.txt
 
 # Local configuration. It may contain site specific settings and must be supplied at runtime.
 .env

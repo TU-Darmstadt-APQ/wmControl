@@ -74,9 +74,10 @@ jobs:
             case "${file}" in
               # This pipeline is tested by running it.
               .github/workflows/ci.yml) code=true ;;
-              # Files that neither change what the image does nor are checked by the jobs that depend on this job. The
-              # documentation and the workflows are checked by the pre-commit hooks (blacken-docs, actionlint), which always run.
-              *.md|*.rst|LICENSE|.gitignore|.pre-commit-config.yaml|.github/*|scripts/*|requirements-workflows.txt) ;;
+              # Files that neither end up in the image (.dockerignore) nor are checked by the jobs that depend on this
+              # job. The documentation and the workflows are checked by the pre-commit hooks (blacken-docs, actionlint),
+              # which always run.
+              *.md|*.rst|.gitignore|.pre-commit-config.yaml|.github/*|scripts/*|requirements-workflows.txt) ;;
               *) code=true ;;
             esac
           done <<< "${files}"
