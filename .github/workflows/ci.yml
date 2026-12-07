@@ -28,8 +28,71 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
+  # Decides which of the jobs below have to run. The workflow itself must always start: the required status check
+  # ("CI passed", see the job `ci-passed` below) is never reported by a workflow that was not triggered, which is what
+  # a `paths-ignore` filter on the trigger would cause.
+  changes:
+    name: Detect changed files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      # 'true' if anything changed that can affect the application, the image or this pipeline.
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+    - name: Checkout source repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+        # Full history: a push is compared against the commit the branch pointed to before.
+        fetch-depth: 0
+
+    - name: Classify changed files
+      id: filter
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        REF_TYPE: ${{ github.ref_type }}
+        BEFORE: ${{ github.event.before }}
+      run: |
+        set -euo pipefail
+
+        # When in doubt, run everything.
+        code=true
+
+        files=""
+        known=false
+        if [ "${EVENT_NAME}" = "pull_request" ]; then
+          # The checkout is the merge commit of the pull request: its first parent is the base branch.
+          if files="$(git diff --name-only HEAD^1 HEAD)"; then known=true; fi
+        elif [ "${REF_TYPE}" = "branch" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+          if files="$(git diff --name-only "${BEFORE}" HEAD)"; then known=true; fi
+        fi
+
+        if [ "${known}" = "true" ]; then
+          code=false
+          while IFS= read -r file; do
+            [ -n "${file}" ] || continue
+            case "${file}" in
+              # This pipeline is tested by running it.
+              .github/workflows/ci.yml) code=true ;;
+              # Files that neither change what the image does nor are checked by the jobs that depend on this job. The
+              # documentation and the workflows are checked by the pre-commit hooks (blacken-docs, actionlint), which always run.
+              *.md|*.rst|LICENSE|.gitignore|.pre-commit-config.yaml|.github/*|scripts/*|requirements-workflows.txt) ;;
+              *) code=true ;;
+            esac
+          done <<< "${files}"
+          echo "Changed files:"
+          echo "${files}"
+        else
+          echo "Could not determine the changed files (tag, new branch or missing history): running everything."
+        fi
+
+        echo "code=${code}" >> "${GITHUB_OUTPUT}"
+        echo "Application, image or pipeline changed: **${code}**." >> "${GITHUB_STEP_SUMMARY}"
+
   tests:
     name: Run Python tests (${{ matrix.python-version }}, ${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
 
@@ -81,7 +144,7 @@ jobs:
         python -m pytest --exitfirst --verbose --failed-first testing/*.py
 
   # isort, Black, blacken-docs and actionlint are run by pre-commit, which pins their versions in
-  # .pre-commit-config.yaml
+  # .pre-commit-config.yaml. Cheap and relevant for almost every file (code, documentation, workflows), so it always runs.
   lint:
     name: Run pre-commit hooks
     runs-on: ubuntu-latest
@@ -118,6 +181,8 @@ jobs:
 
   smoke-test:
     name: Run smoke test
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -177,6 +242,7 @@ jobs:
   ci-passed:
     name: CI passed
     needs:
+      - changes
       - tests
       - lint
       - smoke-test
@@ -196,8 +262,14 @@ jobs:
 
         jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "${NEEDS}"
 
-        # A job that failed, was cancelled or was skipped, because a job it needs failed, fails the check.
-        if jq -e 'all(.[]; .result == "success")' <<< "${NEEDS}" > /dev/null; then
+        # A job may only be skipped, if the change detection ran and found nothing for it to check. A job that failed,
+        # was cancelled or was skipped, because a job it needs failed, fails the check.
+        if jq -e '
+          def passed($required): .result == "success" or (.result == "skipped" and ($required | not));
+          (.changes.outputs.code == "true") as $code |
+          (.changes.result == "success") and (.lint.result == "success") and
+          (.tests | passed($code)) and (."smoke-test" | passed($code))
+        ' <<< "${NEEDS}" > /dev/null; then
           echo "All required jobs passed."
         else
           echo "::error::Not all required jobs passed, see the results above."
@@ -205,6 +277,9 @@ jobs:
         fi
 
   prepare:
+    needs: changes
+    # No new image for changes that do not end up in it.
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
