@@ -28,6 +28,20 @@ async def main():
 asyncio.run(main())
 ```
 
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
+
+- [Installation instructions](#installation-instructions)
+  - [Linux](#linux)
+  - [Windows](#windows)
+  - [Development](#development)
+  - [Security considerations](#security-considerations)
+  - [Versioning](#versioning)
+  - [Authors](#authors)
+  - [License](#license)
+
+<!-- END doctoc -->
+
 # Installation instructions
 The dependencies are pinned with their hashes in `requirements.txt`, so only the reviewed files are installed.
 ## Linux
