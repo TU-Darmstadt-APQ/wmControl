@@ -6,27 +6,6 @@
 Wavemeter HighFinesse WS8 control via ethernet.
 
 Creates a host which serves for every connected wavemeter. It uses SCPI for communication with the wavemeters.
-```python
-import asyncio
-
-
-async def main():
-    request = "MEASURE:WAVELENGTH? (@1,2)\n"  # SCPI-command
-    reader, writer = await asyncio.open_connection(interface, port)  # Interface and port of wavemeter server.
-    writer.write(request.encode())
-    await writer.drain()
-
-    # The results of all channels are returned as a comma separated list in a single line
-    wave_1, wave_2 = (await reader.readline()).decode().rstrip().split(",")
-    print("Wavelength channel 1: ", wave_1)
-    print("Wavelength channel 2: ", wave_2)
-
-    writer.close()
-    await writer.wait_closed()
-
-
-asyncio.run(main())
-```
 
 <!-- START doctoc generated TOC please keep comment here to allow auto update -->
 <!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
@@ -36,6 +15,7 @@ asyncio.run(main())
 - [Installation instructions](#installation-instructions)
 - [Linux](#linux)
 - [Windows](#windows)
+- [Usage](#usage)
 - [Development](#development)
 - [Security considerations](#security-considerations)
 - [Versioning](#versioning)
@@ -57,6 +37,31 @@ pip install --require-hashes -r requirements.txt
 ```
 conda install pip
 pip install --require-hashes -r requirements.txt
+```
+
+## Usage
+Clients talk to the server using SCPI commands over a raw TCP socket. The following example queries the wavelength of
+channels 1 and 2:
+```python
+import asyncio
+
+
+async def main():
+    request = "MEASURE:WAVELENGTH? (@1,2)\n"  # SCPI-command
+    reader, writer = await asyncio.open_connection(interface, port)  # Interface and port of wavemeter server.
+    writer.write(request.encode())
+    await writer.drain()
+
+    # The results of all channels are returned as a comma separated list in a single line
+    wave_1, wave_2 = (await reader.readline()).decode().rstrip().split(",")
+    print("Wavelength channel 1: ", wave_1)
+    print("Wavelength channel 2: ", wave_2)
+
+    writer.close()
+    await writer.wait_closed()
+
+
+asyncio.run(main())
 ```
 
 ## Development
