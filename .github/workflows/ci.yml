@@ -223,6 +223,7 @@ jobs:
     # here and exits after it has started. The smoke test therefore only makes sure, that the image contains a working
     # Python environment, the configuration is parsed and the daemon starts.
     - name: Start container
+      id: start
       run: |
         docker run -d --name wmcontrol \
             -e WAVEMETERS='[[4711, null, 5555]]' \
@@ -240,11 +241,11 @@ jobs:
         timeout 30s bash -c 'until docker logs wmcontrol 2>&1 | grep -qF "Starting SCPI daemon v${VERSION}..."; do sleep 2; done'
 
     - name: Show container logs
-      if: always()
+      if: always() && steps.start.outcome != 'skipped'
       run: docker logs wmcontrol || true
 
     - name: Cleanup
-      if: always()
+      if: always() && steps.start.outcome != 'skipped'
       run: docker rm -f wmcontrol
 
   # The one status check to require in the rulesets. It summarises the jobs it needs, so the rulesets do not have to
